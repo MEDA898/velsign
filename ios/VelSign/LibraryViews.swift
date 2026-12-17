@@ -47,7 +47,7 @@ extension Dashboard {
       }
     }
   }
-  var files: some View {
+  @ViewBuilder var files: some View {
     ForEach(Kind.allCases, id: \.self) { kind in
       Text(kind.title).font(.system(.title3, design: .rounded).weight(.heavy))
       if store.list(kind).isEmpty {
