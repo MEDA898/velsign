@@ -28,20 +28,25 @@ extension View {
   }
 }
 struct Particles: View {
+  private func draw(_ context: inout GraphicsContext, _ size: CGSize, _ t: Double) {
+    let width = Double(size.width)
+    let height = Double(size.height) + 10.0
+    for n in 1...44 {
+      let i = Double(n)
+      let base: Double = (sin(i * 42.31) + 1.0) * 0.5
+      let x = width * base + sin(t / 7.0 + i) * 9.0
+      let speed = Double(2 + n % 6)
+      let y = (t * speed + i * 87.6).truncatingRemainder(dividingBy: height)
+      let r = CGFloat(2 + n % 4)
+      let rect = CGRect(x: CGFloat(x), y: CGFloat(y), width: r, height: r)
+      context.fill(Path(ellipseIn: rect), with: .color(Color.white.opacity(0.18)))
+    }
+  }
+
   var body: some View {
-    TimelineView(.animation(minimumInterval: 1 / 20)) { frame in
+    TimelineView(.animation(minimumInterval: 0.05)) { frame in
       Canvas { context, size in
-        let t = frame.date.timeIntervalSinceReferenceDate
-        for n in 1...44 {
-          let i = Double(n)
-          let x = size.width * (sin(i * 42.31) + 1) / 2 + sin(t / 7 + i) * 9
-          let y = (t * (2 + i.truncatingRemainder(dividingBy: 6)) + i * 87.6).truncatingRemainder(
-            dividingBy: size.height + 10)
-          let r = 2 + i.truncatingRemainder(dividingBy: 4)
-          context.fill(
-            Path(ellipseIn: CGRect(x: x, y: y, width: r, height: r)),
-            with: .color(.white.opacity(0.18)))
-        }
+        draw(&context, size, frame.date.timeIntervalSinceReferenceDate)
       }
     }.allowsHitTesting(false).accessibilityHidden(true)
   }
