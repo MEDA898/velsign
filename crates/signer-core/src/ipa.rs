@@ -107,3 +107,26 @@ pub fn inspect_ipa(ipa_path: &str, icon_out: &str) -> IpaInfo {
     IpaInfo {
         ok: true,
         error: String::new(),
+        bundle_id,
+        display_name,
+        version,
+        build,
+        executable,
+        architectures,
+        size,
+        icon_path: if icon_name.is_some() { icon_out.to_string() } else { String::new() },
+    }
+}
+
+fn find_app_dir(archive: &zip::ZipArchive<File>) -> Option<String> {
+    for i in 0..archive.len() {
+        if let Ok(f) = archive.by_index(i) {
+            let name = f.name().to_string();
+            if name.starts_with("Payload/") && name.contains(".app/") {
+                let idx = name.find(".app/")?;
+                return Some(name[..idx + 4].to_string());
+            }
+        }
+    }
+    None
+}
