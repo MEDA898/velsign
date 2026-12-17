@@ -1,0 +1,56 @@
+name: Build VelSign IPA
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust (iOS target)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Build Rust Core
+        run: cargo build --release --target aarch64-apple-ios
+
+      - name: Copy static library
+        run: cp target/aarch64-apple-ios/release/libsigner_core.a ios/VelSign/libsigner_core.a
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: Build iOS App (unsigned)
+        run: |
+          xcodebuild \
+            -project VelSign.xcodeproj \
+            -scheme VelSign \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package IPA
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/VelSign.app Payload/
+          ditto -c -k --sequesterRsrc --keepParent Payload VelSign-unsigned.ipa
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: VelSign-unsigned-ipa
+          path: VelSign-unsigned.ipa
