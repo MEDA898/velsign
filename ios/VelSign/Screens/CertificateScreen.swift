@@ -1,206 +1,234 @@
 import SwiftUI
-import UIKit
+import UniformTypeIdentifiers
 
 struct CertificateScreen: View {
     @EnvironmentObject var state: AppState
-    @State private var showAlert = false
-    private let demoUDID = "00008140-001E1CE80C86801C"
+    @State private var showP12Importer = false
+    @State private var showProfileImporter = false
+    @State private var pendingP12URL: URL?
+    @State private var passwordField = ""
+    @State private var showPasswordPrompt = false
+    @State private var errorMessage: String?
+    @State private var showError = false
 
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
                 HStack {
-                    Button {} label: {
-                        Text("Изменить")
-                            .font(.system(size: 14, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 16)
-                            .frame(height: 40)
-                            .background(Color.white.opacity(0.07))
-                            .clipShape(Capsule())
-                    }
-                    Spacer()
-                    Text("Мой сертификат")
-                        .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    Text("Сертификат")
+                        .font(.system(size: 22, weight: .heavy, design: .rounded))
                         .foregroundColor(.white)
                     Spacer()
-                    Button { showAlert = true } label: {
-                        Image(systemName: "plus")
-                            .font(.system(size: 18, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(width: 40, height: 40)
-                            .background(Color.white.opacity(0.07))
-                            .clipShape(Circle())
-                    }
+                    PillBadge(text: "\(state.certs.count) .p12 • \(state.profiles.count) профилей", color: Theme.blue)
                 }
 
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(Theme.textSecondary)
-                    Text("Поиск")
-                        .foregroundColor(Theme.textSecondary)
-                    Spacer()
+                if let latest = state.certs.last {
+                    cardView(latest)
+                } else {
+                    emptyCertCard
                 }
-                .font(.system(size: 15, weight: .medium, design: .rounded))
-                .padding(.horizontal, 14)
-                .frame(height: 44)
-                .background(Color.white.opacity(0.05))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
 
-                VStack(alignment: .leading, spacing: 14) {
-                    HStack {
-                        Text("Сертификат VelSign")
-                            .font(.system(size: 14, weight: .semibold, design: .rounded))
-                            .foregroundColor(Theme.textSecondary)
-                        Spacer()
-                        PillBadge(text: "VelSign", color: Theme.blue)
+                sectionTitle("СЕРТИФИКАТЫ")
+                VStack(spacing: 10) {
+                    ForEach(state.certs) { c in
+                        certRow(c)
                     }
-
-                    Text("iPhone ...801C")
-                        .font(.system(size: 28, weight: .heavy, design: .rounded))
-                        .foregroundColor(.white)
-
-                    HStack(spacing: 8) {
-                        Circle().fill(Theme.green).frame(width: 8, height: 8)
-                        Text("Действует")
-                            .font(.system(size: 13, weight: .bold, design: .rounded))
-                            .foregroundColor(Theme.green)
-                    }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Theme.green.opacity(0.15))
-                    .clipShape(Capsule())
-
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("до 13 ноября 2027 г.")
-                            .font(.system(size: 26, weight: .heavy, design: .rounded))
-                            .foregroundColor(.white)
-                        Text("ещё 331 день")
-                            .font(.system(size: 14, weight: .medium, design: .rounded))
-                            .foregroundColor(Theme.textSecondary)
-                    }
-
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule().fill(Color.white.opacity(0.12))
-                            Capsule()
-                                .fill(LinearGradient(colors: [Theme.blue, Color(hex: "60A5FA")], startPoint: .leading, endPoint: .trailing))
-                                .frame(width: geo.size.width * 0.78)
+                    Button { showP12Importer = true } label: {
+                        HStack {
+                            Image(systemName: "key.fill")
+                            Text("Импортировать .p12")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                            Spacer()
                         }
-                    }
-                    .frame(height: 7)
-
-                    Text("Сертификат (привязан по UDID)")
-                        .font(.system(size: 14, weight: .bold, design: .rounded))
-                        .foregroundColor(.white)
-                        .padding(.top, 4)
-
-                    HStack(spacing: 10) {
-                        Text(demoUDID)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundColor(Color(hex: "D8DEE9"))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                        Spacer()
-                        Button {
-                            UIPasteboard.general.string = demoUDID
-                        } label: {
-                            Text("Копировать")
-                                .font(.system(size: 14, weight: .bold, design: .rounded))
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 14)
-                                .frame(height: 38)
-                                .background(Theme.blue)
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        }
-                    }
-                    .padding(12)
-                    .background(Color.black.opacity(0.35))
-                    .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-
-                    HStack {
-                        Text("Команда")
-                            .foregroundColor(Theme.textSecondary)
-                        Spacer()
-                        Text("roy dixon")
-                            .foregroundColor(.white)
-                            .fontWeight(.bold)
-                    }
-                    .font(.system(size: 14, design: .rounded))
-
-                    HStack {
-                        Text("Выдан")
-                            .foregroundColor(Theme.textSecondary)
-                        Spacer()
-                        Text("16 ноября 2026 г.")
-                            .foregroundColor(.white)
-                            .fontWeight(.bold)
-                    }
-                    .font(.system(size: 14, design: .rounded))
+                        .foregroundColor(Theme.blue)
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .background(Theme.blue.opacity(0.15))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain)
                 }
-                .padding(18)
-                .background(
-                    LinearGradient(
-                        colors: [Color(hex: "111827"), Color(hex: "172554")],
-                        startPoint: .topLeading,
-                        endPoint: .bottomTrailing
-                    )
-                )
-                .overlay(
-                    RoundedRectangle(cornerRadius: 24, style: .continuous)
-                        .stroke(Theme.blue.opacity(0.35), lineWidth: 1)
-                )
-                .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
 
-                Text("Демо-карточка • импорт реального .p12 и .mobileprovision подключается в Фазе 2")
-                    .font(.system(size: 12, weight: .medium, design: .rounded))
-                    .foregroundColor(Theme.textSecondary)
-                    .multilineTextAlignment(.center)
-
-                GlassCard {
-                    VStack(spacing: 10) {
-                        Button { showAlert = true } label: {
-                            HStack {
-                                Image(systemName: "key.fill")
-                                Text("Импортировать .p12 сертификат")
-                                    .fontWeight(.bold)
-                                Spacer()
-                            }
-                            .font(.system(size: 15, design: .rounded))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
-                            .frame(height: 48)
-                            .background(Theme.blue.opacity(0.18))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                        }
-                        .buttonStyle(.plain)
-
-                        Button { showAlert = true } label: {
-                            HStack {
-                                Image(systemName: "doc.badge.gearshape")
-                                Text("Импортировать .mobileprovision")
-                                    .fontWeight(.bold)
-                                Spacer()
-                            }
-                            .font(.system(size: 15, design: .rounded))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 14)
-                            .frame(height: 48)
-                            .background(Theme.green.opacity(0.16))
-                            .clipShape(RoundedRectangle(cornerRadius: 14))
-                        }
-                        .buttonStyle(.plain)
+                sectionTitle("ПРОФИЛИ")
+                VStack(spacing: 10) {
+                    ForEach(state.profiles) { p in
+                        profileRow(p)
                     }
+                    Button { showProfileImporter = true } label: {
+                        HStack {
+                            Image(systemName: "doc.badge.gearshape")
+                            Text("Импортировать .mobileprovision")
+                                .font(.system(size: 15, weight: .bold, design: .rounded))
+                            Spacer()
+                        }
+                        .foregroundColor(Theme.green)
+                        .padding(.horizontal, 14)
+                        .frame(height: 48)
+                        .background(Theme.green.opacity(0.15))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    }.buttonStyle(.plain)
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 24)
         }
-        .alert("Импорт сертификата", isPresented: $showAlert) {
-            Button("Понятно", role: .cancel) {}
+        .fileImporter(isPresented: $showP12Importer, allowedContentTypes: [UTType(filenameExtension: "p12") ?? .data], allowsMultipleSelection: false) { result in
+            if case .success(let urls) = result, let url = urls.first {
+                pendingP12URL = url
+                passwordField = ""
+                showPasswordPrompt = true
+            }
+        }
+        .fileImporter(isPresented: $showProfileImporter, allowedContentTypes: [UTType(filenameExtension: "mobileprovision") ?? .data], allowsMultipleSelection: false) { result in
+            if case .success(let urls) = result, let url = urls.first {
+                if let err = state.importProfile(from: url) {
+                    errorMessage = err; showError = true
+                }
+            }
+        }
+        .alert("Пароль .p12", isPresented: $showPasswordPrompt) {
+            SecureField("Пароль", text: $passwordField)
+            Button("Импортировать") {
+                if let url = pendingP12URL {
+                    if let err = state.importP12(from: url, password: passwordField) {
+                        errorMessage = err; showError = true
+                    }
+                }
+                pendingP12URL = nil
+                passwordField = ""
+            }
+            Button("Отмена", role: .cancel) { pendingP12URL = nil }
         } message: {
-            Text("Парсер PKCS#12 и .mobileprovision на Rust подключается в Фазе 2.")
+            Text("Введите пароль для импорта сертификата")
+        }
+        .alert("Ошибка", isPresented: $showError) {
+            Button("OK", role: .cancel) {}
+        } message: { Text(errorMessage ?? "") }
+    }
+
+    private func sectionTitle(_ t: String) -> some View {
+        HStack {
+            Text(t).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundColor(Theme.textSecondary)
+            Spacer()
+        }
+    }
+
+    private var emptyCertCard: some View {
+        GlassCard {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 12).fill(Theme.blue.opacity(0.16)).frame(width: 44, height: 44)
+                    Image(systemName: "key.fill").foregroundColor(Theme.blue)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Сертификат не добавлен")
+                        .font(.system(size: 16, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                    Text("Импортируйте .p12 и введите пароль")
+                        .font(.system(size: 13, weight: .medium, design: .rounded))
+                        .foregroundColor(Theme.textSecondary)
+                }
+                Spacer()
+            }
+        }
+    }
+
+    private func cardView(_ record: CertRecord) -> some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("Сертификат VelSign")
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundColor(Theme.textSecondary)
+                Spacer()
+                PillBadge(text: "VelSign", color: Theme.blue)
+            }
+            Text(record.info.commonName)
+                .font(.system(size: 22, weight: .heavy, design: .rounded))
+                .foregroundColor(.white)
+                .lineLimit(2)
+            HStack(spacing: 8) {
+                Circle().fill(Theme.green).frame(width: 8, height: 8)
+                Text("Действует")
+                    .font(.system(size: 13, weight: .bold, design: .rounded))
+                    .foregroundColor(Theme.green)
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Theme.green.opacity(0.15)).clipShape(Capsule())
+
+            VStack(alignment: .leading, spacing: 4) {
+                Text("до \(record.info.notAfter)")
+                    .font(.system(size: 16, weight: .heavy, design: .rounded))
+                    .foregroundColor(.white)
+                Text("выдан \(record.info.notBefore)")
+                    .font(.system(size: 13, weight: .medium, design: .rounded))
+                    .foregroundColor(Theme.textSecondary)
+            }
+
+            Text("Team ID")
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundColor(.white)
+            HStack(spacing: 10) {
+                Text(record.info.teamId)
+                    .font(.system(size: 13, weight: .semibold, design: .monospaced))
+                    .foregroundColor(Color(hex: "D8DEE9"))
+                Spacer()
+                Button {
+                    UIPasteboard.general.string = record.info.teamId
+                } label: {
+                    Text("Копировать")
+                        .font(.system(size: 14, weight: .bold, design: .rounded))
+                        .foregroundColor(.white)
+                        .padding(.horizontal, 14)
+                        .frame(height: 38)
+                        .background(Theme.blue)
+                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                }
+            }
+            .padding(12)
+            .background(Color.black.opacity(0.35))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        }
+        .padding(18)
+        .background(LinearGradient(colors: [Color(hex: "111827"), Color(hex: "172554")], startPoint: .topLeading, endPoint: .bottomTrailing))
+        .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(Theme.blue.opacity(0.35), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 24, style: .continuous))
+    }
+
+    private func certRow(_ c: CertRecord) -> some View {
+        GlassCard(padding: 12) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10).fill(Theme.blue.opacity(0.16)).frame(width: 40, height: 40)
+                    Image(systemName: "key.fill").foregroundColor(Theme.blue).font(.system(size: 15))
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(c.info.commonName).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(.white).lineLimit(1)
+                    Text(c.info.teamId).font(.system(size: 12, weight: .medium, design: .monospaced)).foregroundColor(Theme.textSecondary)
+                }
+                Spacer()
+                Button { state.deleteCert(c) } label: {
+                    Image(systemName: "trash").foregroundColor(.red.opacity(0.8))
+                }.buttonStyle(.plain)
+            }
+        }
+    }
+
+    private func profileRow(_ p: ProfileRecord) -> some View {
+        GlassCard(padding: 12) {
+            HStack(spacing: 12) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 10).fill(Theme.green.opacity(0.16)).frame(width: 40, height: 40)
+                    Image(systemName: "doc.text.fill").foregroundColor(Theme.green).font(.system(size: 15))
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(p.info.name).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(.white).lineLimit(1)
+                    Text("\(p.info.deviceCount) устройств • \(p.info.appId)").font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundColor(Theme.textSecondary).lineLimit(1)
+                }
+                Spacer()
+                Button { state.deleteProfile(p) } label: {
+                    Image(systemName: "trash").foregroundColor(.red.opacity(0.8))
+                }.buttonStyle(.plain)
+            }
         }
     }
 }
