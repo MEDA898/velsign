@@ -36,6 +36,7 @@ extension Dashboard {
         Label("Импортируйте P12 и подходящий профиль mobileprovision", systemImage: "lock.shield")
           .glass()
       }
+      LocalImports(store: store)
       ForEach([Kind.cert, .profile], id: \.self) { kind in
         HStack {
           Text(kind.title).font(.system(.title2, design: .rounded).weight(.heavy))
@@ -48,6 +49,7 @@ extension Dashboard {
     }
   }
   @ViewBuilder var files: some View {
+    LocalImports(store: store)
     ForEach(Kind.allCases, id: \.self) { kind in
       Text(kind.title).font(.system(.title3, design: .rounded).weight(.heavy))
       if store.list(kind).isEmpty {
@@ -178,5 +180,51 @@ extension Dashboard {
         }.accessibilityLabel("Удалить")
       }.font(.subheadline.bold()).disabled(store.working)
     }.glass(selected ? accent.opacity(0.55) : .white.opacity(0.09))
+  }
+}
+
+private struct LocalImports: View {
+  @ObservedObject var store: Store
+  @Environment(\.scenePhase) private var phase
+  @State private var items: [URL] = []
+  @State private var failed = false
+
+  private func refresh() {
+    do {
+      let fm = FileManager.default
+      let folder = try fm.url(for: .documentDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
+      let contents = try fm.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+      items = contents.filter { VelSignImport.extensions.contains($0.pathExtension.lowercased()) }
+        .sorted { $0.lastPathComponent < $1.lastPathComponent }
+      failed = false
+    } catch {
+      items = []
+      failed = true
+    }
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 10) {
+      HStack {
+        Label("Из папки VelSign", systemImage: "folder.fill").font(.headline)
+        Spacer()
+        Button("Обновить") { refresh() }.font(.caption.bold())
+      }
+      Text("Если файл серый, скопируйте его через «Файлы» → «На iPhone» → VelSign. Вернитесь сюда и нажмите на имя файла.")
+        .font(.caption).foregroundColor(.secondary)
+      if failed { Text("Не удалось прочитать папку").foregroundColor(.orange) }
+      ForEach(items, id: \.self) { url in
+        Divider()
+        Button { store.opened(url) } label: {
+          Label(url.lastPathComponent, systemImage: "square.and.arrow.down")
+            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 6)
+        }.disabled(store.working)
+      }
+      if !items.isEmpty {
+        Text("После импорта удалите лишние копии P12 из этой папки в «Файлах».")
+          .font(.caption).foregroundColor(.secondary)
+      }
+    }.glass().onAppear { refresh() }
+      .onChange(of: phase) { value in if value == .active { refresh() } }
   }
 }

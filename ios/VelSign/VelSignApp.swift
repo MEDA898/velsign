@@ -100,8 +100,11 @@ struct Dashboard: View {
     }
     .font(.system(.body, design: .rounded)).tint(accent)
     .onReceive(timer) { _ in store.poll() }
-    .fileImporter(isPresented: $store.picker, allowedContentTypes: [.data]) { result in
-      do { store.opened(try result.get()) } catch {
+    .fileImporter(isPresented: $store.picker, allowedContentTypes: VelSignImport.types) { result in
+      do {
+        let url = try result.get()
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { store.opened(url) }
+      } catch {
         if (error as NSError).code != NSUserCancelledError {
           store.error = error.localizedDescription
         }
@@ -174,5 +177,16 @@ struct Dashboard: View {
         color: .black.opacity(0.4), radius: 16, y: 7
       )
       .padding(.horizontal, 12).padding(.bottom, 5)
+  }
+}
+
+enum VelSignImport {
+  static let extensions = ["p12", "mobileprovision", "ipa", "tipa"]
+  static var types: [UTType] {
+    var types: [UTType] = [.item, .data, .content, .archive]
+    for ext in extensions {
+      if let type = UTType(filenameExtension: ext), !types.contains(type) { types.append(type) }
+    }
+    return types
   }
 }
