@@ -78,7 +78,7 @@ extension Dashboard {
         HStack {
           Text("СОСТОЯНИЕ ПОДПИСИ").font(.system(.subheadline, design: .rounded).weight(.black))
           Spacer()
-          Text("0.1.0").pill(.amber)
+          Text("0.1.1").pill(.amber)
         }
         status("Проект", store.current(.project)?.title)
         status("Профиль", store.current(.profile)?.title)
