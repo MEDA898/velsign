@@ -1,12 +1,7 @@
 import SwiftUI
 
 struct FilesScreen: View {
-    private let sections: [(String, String, String)] = [
-        ("IPA / TIPA проекты", "shippingbox.fill", "0 файлов"),
-        ("Сертификаты .p12", "key.fill", "не импортированы"),
-        ("Профили .mobileprovision", "doc.text.fill", "не импортированы"),
-        ("Подписанные IPA", "checkmark.seal.fill", "пока нет")
-    ]
+    @EnvironmentObject var state: AppState
 
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -19,45 +14,77 @@ struct FilesScreen: View {
                     PillBadge(text: "Documents", color: Theme.green)
                 }
 
-                ForEach(sections, id: \.0) { item in
-                    GlassCard {
-                        HStack(spacing: 14) {
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 12)
-                                    .fill(Theme.green.opacity(0.14))
-                                    .frame(width: 44, height: 44)
-                                Image(systemName: item.1)
-                                    .foregroundColor(Theme.green)
-                            }
-                            VStack(alignment: .leading, spacing: 3) {
-                                Text(item.0)
-                                    .font(.system(size: 16, weight: .bold, design: .rounded))
-                                    .foregroundColor(.white)
-                                Text(item.2)
-                                    .font(.system(size: 13, weight: .medium, design: .rounded))
-                                    .foregroundColor(Theme.textSecondary)
-                            }
-                            Spacer()
-                            Image(systemName: "chevron.right")
-                                .foregroundColor(Theme.textSecondary)
+                section("ПОДПИСАННЫЕ IPA", count: state.signed.count) {
+                    ForEach(state.signed) { s in
+                        fileRow(title: s.fileName, subtitle: s.projectName, url: state.signedFileURL(s)) {
+                            state.deleteSigned(s)
                         }
                     }
                 }
 
-                GlassCard {
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text("Хранилище")
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
-                            .foregroundColor(.white)
-                        Text("Импортированные файлы будут сохраняться в песочнице приложения (Documents) и отображаться здесь.")
-                            .font(.system(size: 13, weight: .medium, design: .rounded))
-                            .foregroundColor(Theme.textSecondary)
+                section("ПРОЕКТЫ", count: state.projects.count) {
+                    ForEach(state.projects) { p in
+                        fileRow(title: p.originalName, subtitle: p.info.bundleId, url: state.projectIPA(p)) {
+                            state.deleteProject(p)
+                        }
+                    }
+                }
+
+                section("СЕРТИФИКАТЫ", count: state.certs.count) {
+                    ForEach(state.certs) { c in
+                        fileRow(title: c.fileName, subtitle: c.info.commonName, url: state.certFile(c)) {
+                            state.deleteCert(c)
+                        }
+                    }
+                }
+
+                section("ПРОФИЛИ", count: state.profiles.count) {
+                    ForEach(state.profiles) { p in
+                        fileRow(title: p.fileName, subtitle: p.info.name, url: state.profileFile(p)) {
+                            state.deleteProfile(p)
+                        }
                     }
                 }
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
             .padding(.bottom, 24)
+        }
+    }
+
+    @ViewBuilder
+    private func section<Content: View>(_ title: String, count: Int, @ViewBuilder content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(title).font(.system(size: 12, weight: .bold, design: .rounded)).foregroundColor(Theme.textSecondary)
+                Spacer()
+                Text("\(count)").font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundColor(Theme.textSecondary)
+            }
+            if count == 0 {
+                GlassCard(padding: 14) {
+                    Text("Пусто").font(.system(size: 13, weight: .medium, design: .rounded)).foregroundColor(Theme.textSecondary)
+                }
+            } else {
+                content()
+            }
+        }
+    }
+
+    private func fileRow(title: String, subtitle: String, url: URL, onDelete: @escaping () -> Void) -> some View {
+        GlassCard(padding: 12) {
+            HStack(spacing: 12) {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(title).font(.system(size: 14, weight: .bold, design: .rounded)).foregroundColor(.white).lineLimit(1)
+                    Text(subtitle).font(.system(size: 12, weight: .medium, design: .rounded)).foregroundColor(Theme.textSecondary).lineLimit(1)
+                }
+                Spacer()
+                ShareLink(item: url) {
+                    Image(systemName: "square.and.arrow.up").foregroundColor(Theme.green)
+                }
+                Button(action: onDelete) {
+                    Image(systemName: "trash").foregroundColor(.red.opacity(0.8))
+                }.buttonStyle(.plain)
+            }
         }
     }
 }
