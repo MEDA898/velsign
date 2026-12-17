@@ -1,56 +1,61 @@
-name: Build VelSign IPA
-
-on:
-  push:
-    branches: [ main, master ]
-  workflow_dispatch:
-
+name: VelSign
+on: [push, workflow_dispatch]
+permissions:
+  contents: read
 jobs:
-  build:
+  ios:
     runs-on: macos-15
-
+    timeout-minutes: 75
+    env:
+      IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+      HOMEBREW_NO_AUTO_UPDATE: "1"
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
-
-      - name: Setup Rust (iOS target)
-        uses: dtolnay/rust-toolchain@stable
+      - uses: actions/checkout@v4.2.2
         with:
-          targets: aarch64-apple-ios
-
-      - name: Build Rust Core
-        run: cargo build --release --target aarch64-apple-ios
-
-      - name: Copy static library
-        run: cp target/aarch64-apple-ios/release/libsigner_core.a ios/VelSign/libsigner_core.a
-
-      - name: Install XcodeGen
-        run: brew install xcodegen
-
-      - name: Generate Xcode project
-        run: xcodegen generate
-
-      - name: Build iOS App (unsigned)
+          persist-credentials: false
+      - name: Подготовка проекта и Xcode 16.4
         run: |
-          xcodebuild \
-            -project VelSign.xcodeproj \
-            -scheme VelSign \
-            -configuration Release \
-            -sdk iphoneos \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            CODE_SIGNING_REQUIRED=NO \
-            CODE_SIGN_IDENTITY="" \
-            build
-
-      - name: Package IPA
+          if [ -f VelSign.zip ]; then unzip -nq VelSign.zip; fi
+          test -f Cargo.toml || { echo "::error::Добавьте VelSign.zip в корень репозитория"; exit 1; }
+          test -d /Applications/Xcode_16.4.app || { ls /Applications | grep Xcode; exit 1; }
+          sudo xcode-select -s /Applications/Xcode_16.4.app/Contents/Developer
+          xcodebuild -version
+          rustup toolchain install 1.91.1 --profile minimal --target aarch64-apple-ios
+          rustup override set 1.91.1
+      - name: Сборка Rust для iPhone
         run: |
-          mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/VelSign.app Payload/
-          ditto -c -k --sequesterRsrc --keepParent Payload VelSign-unsigned.ipa
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+          cargo build --release --target aarch64-apple-ios --locked
+          cp target/aarch64-apple-ios/release/libsigner_core.a ios/VelSign/
+          lipo -info ios/VelSign/libsigner_core.a
+      - name: Генерация проекта
+        run: |
+          brew install xcodegen
+          python3 ci/icon.py
+          xcodegen generate
+          plutil -lint ios/VelSign/Info.plist
+      - name: Архив Xcode
+        run: |
+          xcodebuild archive -project VelSign.xcodeproj -scheme VelSign -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$PWD/build/VelSign.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Упаковка IPA
+        run: |
+          cd build
+          mkdir Payload
+          ditto VelSign.xcarchive/Products/Applications/VelSign.app Payload/VelSign.app
+          test -x Payload/VelSign.app/VelSign
+          zip -qry VelSign.zip Payload
+          mv VelSign.zip VelSign.ipa
+          unzip -tq VelSign.ipa
+      - name: Проверка подписи на временном ключе
+        run: |
+          export PATH="$(brew --prefix openssl@3)/bin:$PATH"
+          export OPENSSL_DIR="$(brew --prefix openssl@3)"
+          cargo test --locked
+          python3 ci/probe.py
+      - uses: actions/upload-artifact@v4.6.2
         with:
-          name: VelSign-unsigned-ipa
-          path: VelSign-unsigned.ipa
+          name: VelSign-unsigned
+          path: build/VelSign.ipa
+          if-no-files-found: error

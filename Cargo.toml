@@ -1,3 +1,7 @@
 [workspace]
 members = ["crates/signer-core"]
 resolver = "2"
+
+[profile.release]
+strip = "debuginfo"
+opt-level = "s"

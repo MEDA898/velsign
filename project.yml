@@ -1,33 +1,41 @@
 name: VelSign
 options:
-  bundleIdPrefix: com.velsign
   deploymentTarget:
     iOS: "16.0"
-
-settings:
-  base:
-    SWIFT_VERSION: "5.0"
-    IPHONEOS_DEPLOYMENT_TARGET: "16.0"
-
+  developmentLanguage: ru
 targets:
   VelSign:
     type: application
     platform: iOS
+    deploymentTarget: "16.0"
     sources:
-      - path: ios/VelSign
-        excludes:
-          - "*.a"
-    info:
-      path: ios/VelSign/Info.plist
+      - path: ios/VelSign/Core.swift
+      - path: ios/VelSign/Home.swift
+      - path: ios/VelSign/LibraryViews.swift
+      - path: ios/VelSign/Store.swift
+      - path: ios/VelSign/VelSignApp.swift
+      - path: ios/VelSign/Assets.xcassets
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.velsign.ios
         PRODUCT_NAME: VelSign
-        SWIFT_OBJC_BRIDGING_HEADER: ios/VelSign/VelSign-Bridging-Header.h
-        LIBRARY_SEARCH_PATHS: $(SRCROOT)/ios/VelSign
-        OTHER_LDFLAGS:
-          - $(inherited)
-          - -lsigner_core
-        TARGETED_DEVICE_FAMILY: "1"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: ios/VelSign/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        SWIFT_VERSION: "5.0"
         MARKETING_VERSION: "0.1.0"
         CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SUPPORTS_MACCATALYST: NO
+        LIBRARY_SEARCH_PATHS: '$(inherited) "$(SRCROOT)/ios/VelSign"'
+        OTHER_LDFLAGS: '$(inherited) -lsigner_core -framework Security -framework CoreFoundation -framework SystemConfiguration -liconv -lz -lc++ -lresolv'
+        DEAD_CODE_STRIPPING: YES
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+        CODE_SIGNING_ALLOWED: NO
+schemes:
+  VelSign:
+    build:
+      targets:
+        VelSign: all
+    archive:
+      config: Release

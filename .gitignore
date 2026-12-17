@@ -1,0 +1,11 @@
+/target/
+/build/
+*.xcodeproj/
+*.xcarchive/
+*.a
+*.ipa
+*.tipa
+*.p12
+*.mobileprovision
+.DS_Store
+ios/VelSign/Assets.xcassets/
