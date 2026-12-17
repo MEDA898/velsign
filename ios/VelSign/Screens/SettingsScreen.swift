@@ -14,25 +14,10 @@ struct SettingsScreen: View {
                 }
 
                 GlassCard {
-                    VStack(alignment: .leading, spacing: 14) {
-                        Text("ПОДПИСЬ ПО УМОЛЧАНИЮ")
-                            .font(.system(size: 12, weight: .bold, design: .rounded))
-                            .foregroundColor(Theme.textSecondary)
-
-                        toggleRow("Заменять Bundle ID", isOn: $state.autoReplaceBundleID)
-                        Divider().background(Color.white.opacity(0.08))
-                        toggleRow("Убирать ограничения устройств", isOn: $state.stripDeviceRestrictions)
-                        Divider().background(Color.white.opacity(0.08))
-                        toggleRow("Сохранять оригинальную подпись", isOn: $state.preserveOriginalSignature)
-                    }
-                }
-
-                GlassCard {
                     VStack(alignment: .leading, spacing: 12) {
                         Text("ИМЯ ВЫХОДНОГО ФАЙЛА")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundColor(Theme.textSecondary)
-
                         TextField("", text: $state.outputTemplate)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
@@ -42,7 +27,6 @@ struct SettingsScreen: View {
                             .frame(height: 44)
                             .background(Color.black.opacity(0.3))
                             .clipShape(RoundedRectangle(cornerRadius: 12))
-
                         Text("Доступно: {name}, {version}, {bundle}")
                             .font(.system(size: 12, weight: .medium, design: .rounded))
                             .foregroundColor(Theme.textSecondary)
@@ -54,10 +38,13 @@ struct SettingsScreen: View {
                         Text("ВНЕШНИЙ ВИД")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundColor(Theme.textSecondary)
-
-                        toggleRow("Синий акцент (как dorittSign)", isOn: $state.accentBlue)
+                        Toggle(isOn: $state.accentBlue) {
+                            Text("Синий акцент").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundColor(.white)
+                        }.tint(Theme.green)
                         Divider().background(Color.white.opacity(0.08))
-                        toggleRow("Фоновые частицы", isOn: $state.particlesEnabled)
+                        Toggle(isOn: $state.particlesEnabled) {
+                            Text("Фоновые частицы").font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundColor(.white)
+                        }.tint(Theme.green)
                     }
                 }
 
@@ -66,10 +53,13 @@ struct SettingsScreen: View {
                         Text("ДИАГНОСТИКА RUST CORE")
                             .font(.system(size: 12, weight: .bold, design: .rounded))
                             .foregroundColor(Theme.textSecondary)
-
-                        infoRow("Версия ядра", RustCore.version)
+                        infoRow("Версия", RustCore.version)
                         infoRow("Архитектура", RustCore.arch)
                         infoRow("Self-test", RustCore.isHealthy ? "OK" : "FAILED")
+                        infoRow("Сертификаты", "\(state.certs.count)")
+                        infoRow("Профили", "\(state.profiles.count)")
+                        infoRow("Проекты", "\(state.projects.count)")
+                        infoRow("Подписано", "\(state.signed.count)")
                     }
                 }
             }
@@ -79,24 +69,11 @@ struct SettingsScreen: View {
         }
     }
 
-    private func toggleRow(_ title: String, isOn: Binding<Bool>) -> some View {
-        Toggle(isOn: isOn) {
-            Text(title)
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
-                .foregroundColor(.white)
-        }
-        .tint(Theme.green)
-    }
-
-    private func infoRow(_ title: String, _ value: String) -> some View {
+    private func infoRow(_ k: String, _ v: String) -> some View {
         HStack {
-            Text(title)
-                .font(.system(size: 14, weight: .medium, design: .rounded))
-                .foregroundColor(Theme.textSecondary)
+            Text(k).font(.system(size: 14, weight: .medium, design: .rounded)).foregroundColor(Theme.textSecondary)
             Spacer()
-            Text(value)
-                .font(.system(size: 14, weight: .bold, design: .monospaced))
-                .foregroundColor(.white)
+            Text(v).font(.system(size: 14, weight: .bold, design: .monospaced)).foregroundColor(.white)
         }
     }
 }
